@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ইনভয়েস তৈরি করুন</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Tiro+Bangla&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          display: ['"Tiro Bangla"', 'serif'],
+          sans: ['"Hind Siliguri"', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'monospace'],
+        },
+        colors: {
+          paper: '#F5F7F6',
+          card: '#FFFFFF',
+          ink: '#16232E',
+          muted: '#5B6B70',
+          line: '#DEE4E2',
+          teal: { 50:'#EAF4F2', 100:'#D3E7E3', 500:'#12766F', 600:'#0F6A63', 700:'#0B5049' },
+          amber: { 500:'#C98A3B', 600:'#B37A31' },
+          brick: { 500:'#B23A2E', 600:'#9A3025' },
+        }
+      }
+    }
+  }
+</script>
+<style>
+  body { background-color:#F5F7F6; font-family:'Hind Siliguri', sans-serif; }
+  .font-display { font-family:'Tiro Bangla', serif; }
+  .font-mono-num { font-family:'JetBrains Mono', monospace; }
+
+  /* ticket stub notches on summary card */
+  .ticket-stub { position: relative; }
+  .ticket-stub::before, .ticket-stub::after {
+    content: "";
+    position: absolute;
+    top: -13px;
+    width: 26px;
+    height: 26px;
+    background: #F5F7F6;
+    border-radius: 9999px;
+    z-index: 5;
+  }
+  .ticket-stub::before { left: -13px; }
+  .ticket-stub::after { right: -13px; }
+
+  input:focus, textarea:focus, button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(15,106,99,0.35);
+  }
+  ::placeholder { color: #9BA8AA; }
+
+  .stamp {
+    transform: rotate(-2.5deg);
+  }
+
+  @media (max-width: 640px) {
+    .ticket-stub::before, .ticket-stub::after { width: 20px; height: 20px; top: -10px; }
+    .ticket-stub::before { left: -10px; }
+    .ticket-stub::after { right: -10px; }
+  }
+</style>
+</head>
+<body class="text-ink min-h-screen">
+
+<div class="max-w-6xl mx-auto px-4 py-6 sm:py-10">
+
+  <!-- Header -->
+  <header class="flex items-start justify-between gap-4 mb-6 sm:mb-8">
+    <div>
+      <h1 class="font-display text-2xl sm:text-3xl text-ink">ইনভয়েস তৈরি করুন</h1>
+      <p class="text-muted text-sm mt-1">পণ্য যোগ করুন, দাম ও লাভ দেখুন রিয়েল-টাইমে</p>
+    </div>
+    <button id="settingsToggleBtn" class="shrink-0 border border-line bg-card rounded-full w-10 h-10 flex items-center justify-center text-muted hover:text-teal-600 hover:border-teal-500 transition" title="গুগল শীট সংযোগ সেটিংস">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Google Sheet settings panel -->
+  <div id="settingsPanel" class="hidden mb-6 bg-card border border-line rounded-2xl p-4 sm:p-5">
+    <h3 class="font-semibold text-sm mb-2">গুগল শীট সংযোগ (ঐচ্ছিক)</h3>
+    <p class="text-xs text-muted mb-3">ইনভয়েস সাবমিট করলে তথ্য আপনার নিজের গুগল শীটেও জমা হবে, যদি নিচে Web App URL দেন। এটি না দিলেও অ্যাপটি সম্পূর্ণ কাজ করবে — তথ্য ব্রাউজারেই সংরক্ষিত থাকবে।</p>
+    <div class="flex flex-col sm:flex-row gap-2">
+      <input id="sheetUrlInput" type="url" placeholder="আপনার Apps Script Web App URL এখানে বসান" class="flex-1 border border-line rounded-lg px-3 py-2 text-sm font-mono-num">
+      <button id="saveSheetUrlBtn" class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">সংরক্ষণ করুন</button>
+    </div>
+    <p id="sheetUrlStatus" class="text-xs text-teal-700 mt-2 hidden"></p>
+
+    <button id="toggleScriptBtn" class="text-xs text-teal-700 underline mt-4">Apps Script কোড দেখুন (সেটআপ নির্দেশনা)</button>
+    <div id="scriptBlock" class="hidden mt-3">
+      <ol class="text-xs text-muted list-decimal list-inside space-y-1 mb-3">
+        <li>একটি নতুন গুগল শীট খুলুন।</li>
+        <li>মেনু থেকে Extensions → Apps Script খুলুন।</li>
+        <li>নিচের কোডটি পেস্ট করে সেভ করুন।</li>
+        <li>Deploy → New deployment → টাইপ "Web app" নির্বাচন করুন।</li>
+        <li>Execute as: Me, Who has access: Anyone — এভাবে Deploy করুন।</li>
+        <li>যে URL পাবেন সেটি উপরের বক্সে পেস্ট করে সংরক্ষণ করুন।</li>
+      </ol>
+      <div class="relative">
+        <pre id="scriptCode" class="bg-ink text-teal-100 text-[11px] leading-relaxed rounded-lg p-3 overflow-x-auto font-mono-num">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  var items = data.cart || [];
+  items.forEach(function (item) {
+    sheet.appendRow([
+      data.invoiceNumber,
+      data.date,
+      data.time,
+      data.customerName,
+      data.customerAddress,
+      data.customerPhone,
+      item.name,
+      item.qty,
+      item.price,
+      item.profit
+    ]);
+  });
+  return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        <button id="copyScriptBtn" class="absolute top-2 right-2 bg-teal-600 hover:bg-teal-700 text-white text-[11px] px-2 py-1 rounded">কপি করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Left: working area -->
+    <div class="lg:col-span-2 space-y-6">
+
+      <!-- Invoice meta + customer -->
+      <section class="bg-card border border-line rounded-2xl p-4 sm:p-6">
+        <h2 class="font-display text-lg mb-4">ইনভয়েস তথ্য</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+          <div>
+            <label class="block text-[11px] text-muted mb-1">তারিখ (ঐচ্ছিক)</label>
+            <input id="invoiceDate" type="date" class="w-full border border-line rounded-lg px-2 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-[11px] text-muted mb-1">সময় (ঐচ্ছিক)</label>
+            <input id="invoiceTime" type="time" class="w-full border border-line rounded-lg px-2 py-2 text-sm">
+          </div>
+          <div class="col-span-2 sm:col-span-2">
+            <label class="block text-[11px] text-muted mb-1">ক্রেতার নাম (ঐচ্ছিক)</label>
+            <input id="customerName" type="text" placeholder="ক্রেতার নাম" class="w-full border border-line rounded-lg px-3 py-2 text-sm">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-muted mb-1">ঠিকানা (ঐচ্ছিক)</label>
+            <input id="customerAddress" type="text" placeholder="ক্রেতার ঠিকানা" class="w-full border border-line rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-[11px] text-muted mb-1">ফোন নাম্বার (ঐচ্ছিক)</label>
+            <input id="customerPhone" type="tel" placeholder="ফোন নাম্বার" class="w-full border border-line rounded-lg px-3 py-2 text-sm font-mono-num">
+          </div>
+        </div>
+      </section>
+
+      <!-- Add product -->
+      <section class="bg-card border border-line rounded-2xl p-4 sm:p-6">
+        <h2 class="font-display text-lg mb-4">পণ্য যোগ করুন</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="col-span-2 sm:col-span-1">
+            <label class="block text-[11px] text-muted mb-1">পণ্যের নাম</label>
+            <input id="fName" type="text" placeholder="পণ্যের নাম" class="w-full border border-line rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-[11px] text-muted mb-1">পরিমাণ (ঐচ্ছিক)</label>
+            <input id="fQty" type="number" min="0" placeholder="যেমন ২" class="w-full border border-line rounded-lg px-3 py-2 text-sm font-mono-num">
+          </div>
+          <div>
+            <label class="block text-[11px] text-muted mb-1">মোট দাম</label>
+            <input id="fPrice" type="number" min="0" placeholder="মোট দাম" class="w-full border border-line rounded-lg px-3 py-2 text-sm font-mono-num">
+          </div>
+          <div>
+            <label class="block text-[11px] text-muted mb-1">লাভ (ঐচ্ছিক)</label>
+            <input id="fProfit" type="number" min="0" placeholder="লাভ" class="w-full border border-line rounded-lg px-3 py-2 text-sm font-mono-num">
+          </div>
+        </div>
+        <p id="formError" class="text-brick-500 text-xs mt-2 hidden"></p>
+        <button id="addBtn" class="mt-4 w-full sm:w-auto bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition">+ কার্টে যোগ করুন</button>
+      </section>
+
+      <!-- Cart -->
+      <section class="bg-card border border-line rounded-2xl p-4 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display text-lg">কার্টের পণ্যসমূহ</h2>
+          <span id="cartCount" class="text-xs text-muted font-mono-num"></span>
+        </div>
+        <div id="emptyCartMsg" class="text-sm text-muted border border-dashed border-line rounded-xl py-8 text-center">
+          এখনও কোনো পণ্য যোগ করা হয়নি
+        </div>
+        <div id="cartList" class="space-y-3"></div>
+      </section>
+
+    </div>
+
+    <!-- Right: summary stub -->
+    <div class="lg:col-span-1">
+      <div class="lg:sticky lg:top-6 space-y-4">
+
+        <div class="ticket-stub bg-card border border-line rounded-2xl overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-dashed border-line text-center">
+            <span class="stamp inline-block border-2 border-dashed border-teal-600 text-teal-700 font-mono-num font-bold text-sm px-4 py-1.5 rounded">
+              ইনভয়েস #<span id="invoiceNumberDisplay">0001</span>
+            </span>
+          </div>
+          <div class="p-4 sm:p-5 space-y-3">
+            <div class="flex justify-between text-sm">
+              <span class="text-muted">মোট পণ্য লাইন</span>
+              <span id="lineCountDisplay" class="font-mono-num font-medium">0</span>
+            </div>
+            <div class="flex justify-between text-base">
+              <span class="text-muted">মোট দাম</span>
+              <span id="totalPriceDisplay" class="font-mono-num font-semibold text-lg text-ink">0</span>
+            </div>
+            <div class="flex justify-between text-base">
+              <span class="text-muted">মোট লাভ</span>
+              <span id="totalProfitDisplay" class="font-mono-num font-semibold text-lg text-amber-600">0</span>
+            </div>
+          </div>
+          <div class="p-4 sm:p-5 pt-0 space-y-2">
+            <button id="submitBtn" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-medium py-3 rounded-lg transition">ইনভয়েস সাবমিট করুন</button>
+            <button id="resetBtn" class="w-full border border-brick-500 text-brick-500 hover:bg-brick-500 hover:text-white font-medium py-3 rounded-lg transition">সম্পূর্ণ রিসেট করুন</button>
+          </div>
+          <p id="submitStatus" class="text-xs text-center text-teal-700 pb-3 hidden"></p>
+        </div>
+
+        <p class="text-xs text-muted text-center px-2">সব তথ্য আপনার ব্রাউজারে সংরক্ষিত থাকে — রিফ্রেশ করলে মুছে যাবে না।</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'billingAppState_v1';
+
+  function nowDate() {
+    const d = new Date();
+    return d.toISOString().slice(0, 10);
+  }
+  function nowTime() {
+    const d = new Date();
+    return d.toTimeString().slice(0, 5);
+  }
+  function uid() {
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+  function escapeAttr(str) {
+    return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function toNum(v) {
+    const n = parseFloat(v);
+    return isNaN(n) ? 0 : n;
+  }
+  function fmt(n) {
+    return Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
+
+  function defaultState() {
+    return {
+      invoiceNumber: 1,
+      date: nowDate(),
+      time: nowTime(),
+      customer: { name: '', address: '', phone: '' },
+      cart: [],
+      draft: { name: '', qty: '', price: '', profit: '' },
+      sheetUrl: ''
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      return Object.assign(defaultState(), parsed, {
+        customer: Object.assign({ name: '', address: '', phone: '' }, parsed.customer || {}),
+        draft: Object.assign({ name: '', qty: '', price: '', profit: '' }, parsed.draft || {}),
+        cart: Array.isArray(parsed.cart) ? parsed.cart : []
+      });
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  let state = loadState();
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // ---------- DOM refs ----------
+  const el = (id) => document.getElementById(id);
+  const invoiceDate = el('invoiceDate');
+  const invoiceTime = el('invoiceTime');
+  const customerName = el('customerName');
+  const customerAddress = el('customerAddress');
+  const customerPhone = el('customerPhone');
+  const fName = el('fName');
+  const fQty = el('fQty');
+  const fPrice = el('fPrice');
+  const fProfit = el('fProfit');
+  const formError = el('formError');
+  const cartList = el('cartList');
+  const emptyCartMsg = el('emptyCartMsg');
+  const cartCount = el('cartCount');
+  const invoiceNumberDisplay = el('invoiceNumberDisplay');
+  const lineCountDisplay = el('lineCountDisplay');
+  const totalPriceDisplay = el('totalPriceDisplay');
+  const totalProfitDisplay = el('totalProfitDisplay');
+  const submitStatus = el('submitStatus');
+  const sheetUrlInput = el('sheetUrlInput');
+  const sheetUrlStatus = el('sheetUrlStatus');
+
+  // ---------- initial fill ----------
+  function fillFormsFromState() {
+    invoiceDate.value = state.date || '';
+    invoiceTime.value = state.time || '';
+    customerName.value = state.customer.name || '';
+    customerAddress.value = state.customer.address || '';
+    customerPhone.value = state.customer.phone || '';
+    fName.value = state.draft.name || '';
+    fQty.value = state.draft.qty || '';
+    fPrice.value = state.draft.price || '';
+    fProfit.value = state.draft.profit || '';
+    sheetUrlInput.value = state.sheetUrl || '';
+    invoiceNumberDisplay.textContent = String(state.invoiceNumber).padStart(4, '0');
+  }
+
+  // ---------- rendering ----------
+  function renderCart() {
+    if (state.cart.length === 0) {
+      emptyCartMsg.classList.remove('hidden');
+      cartList.innerHTML = '';
+    } else {
+      emptyCartMsg.classList.add('hidden');
+      cartList.innerHTML = state.cart.map(rowTemplate).join('');
+    }
+    cartCount.textContent = state.cart.length ? state.cart.length + ' টি লাইন' : '';
+    updateSummary();
+  }
+
+  function rowTemplate(item) {
+    return `
+    <div class="border border-line rounded-xl p-3 grid grid-cols-2 sm:grid-cols-12 gap-2" data-row="${item.id}">
+      <div class="col-span-2 sm:col-span-4">
+        <label class="block text-[10px] uppercase tracking-wide text-muted mb-1">নাম</label>
+        <input type="text" value="${escapeAttr(item.name)}" placeholder="পণ্যের নাম"
+          class="w-full border border-line rounded-lg px-2 py-1.5 text-sm"
+          oninput="window.__billing.updateItem('${item.id}','name',this.value)">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-[10px] uppercase tracking-wide text-muted mb-1">পরিমাণ</label>
+        <input type="number" min="0" value="${escapeAttr(item.qty)}" placeholder="—"
+          class="w-full border border-line rounded-lg px-2 py-1.5 text-sm font-mono-num"
+          oninput="window.__billing.updateItem('${item.id}','qty',this.value)">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-[10px] uppercase tracking-wide text-muted mb-1">মোট দাম</label>
+        <input type="number" min="0" value="${escapeAttr(item.price)}" placeholder="০"
+          class="w-full border border-line rounded-lg px-2 py-1.5 text-sm font-mono-num"
+          oninput="window.__billing.updateItem('${item.id}','price',this.value)">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-[10px] uppercase tracking-wide text-muted mb-1">লাভ</label>
+        <input type="number" min="0" value="${escapeAttr(item.profit)}" placeholder="০"
+          class="w-full border border-line rounded-lg px-2 py-1.5 text-sm font-mono-num"
+          oninput="window.__billing.updateItem('${item.id}','profit',this.value)">
+      </div>
+      <div class="sm:col-span-2 flex items-end">
+        <button type="button" onclick="window.__billing.removeItem('${item.id}')"
+          class="w-full border border-brick-500 text-brick-500 hover:bg-brick-500 hover:text-white text-xs font-medium py-1.5 rounded-lg transition">
+          মুছুন
+        </button>
+      </div>
+    </div>`;
+  }
+
+  function updateSummary() {
+    let totalPrice = 0, totalProfit = 0;
+    state.cart.forEach((item) => {
+      totalPrice += toNum(item.price);
+      totalProfit += toNum(item.profit);
+    });
+    lineCountDisplay.textContent = state.cart.length;
+    totalPriceDisplay.textContent = fmt(totalPrice);
+    totalProfitDisplay.textContent = fmt(totalProfit);
+  }
+
+  // ---------- actions exposed to inline handlers ----------
+  window.__billing = {
+    updateItem(id, field, value) {
+      const item = state.cart.find((i) => i.id === id);
+      if (!item) return;
+      item[field] = value;
+      save();
+      updateSummary();
+    },
+    removeItem(id) {
+      state.cart = state.cart.filter((i) => i.id !== id);
+      save();
+      renderCart();
+    }
+  };
+
+  // ---------- add product ----------
+  el('addBtn').addEventListener('click', () => {
+    const name = fName.value.trim();
+    const price = fPrice.value;
+    formError.classList.add('hidden');
+
+    if (!name) {
+      formError.textContent = 'পণ্যের নাম দিতে হবে।';
+      formError.classList.remove('hidden');
+      fName.focus();
+      return;
+    }
+    if (price === '' || isNaN(parseFloat(price)) || parseFloat(price) < 0) {
+      formError.textContent = 'সঠিক মোট দাম দিতে হবে।';
+      formError.classList.remove('hidden');
+      fPrice.focus();
+      return;
+    }
+
+    state.cart.push({
+      id: uid(),
+      name: name,
+      qty: fQty.value,
+      price: price,
+      profit: fProfit.value
+    });
+
+    fName.value = '';
+    fQty.value = '';
+    fPrice.value = '';
+    fProfit.value = '';
+    state.draft = { name: '', qty: '', price: '', profit: '' };
+
+    save();
+    renderCart();
+    fName.focus();
+  });
+
+  // persist draft form + meta + customer as user types
+  [fName, fQty, fPrice, fProfit].forEach((input) => {
+    input.addEventListener('input', () => {
+      state.draft = { name: fName.value, qty: fQty.value, price: fPrice.value, profit: fProfit.value };
+      save();
+    });
+  });
+  invoiceDate.addEventListener('input', () => { state.date = invoiceDate.value; save(); });
+  invoiceTime.addEventListener('input', () => { state.time = invoiceTime.value; save(); });
+  customerName.addEventListener('input', () => { state.customer.name = customerName.value; save(); });
+  customerAddress.addEventListener('input', () => { state.customer.address = customerAddress.value; save(); });
+  customerPhone.addEventListener('input', () => { state.customer.phone = customerPhone.value; save(); });
+
+  // ---------- submit ----------
+  el('submitBtn').addEventListener('click', async () => {
+    if (state.cart.length === 0) {
+      alert('অন্তত একটি পণ্য কার্টে যোগ করুন।');
+      return;
+    }
+
+    const payload = {
+      invoiceNumber: state.invoiceNumber,
+      date: state.date,
+      time: state.time,
+      customerName: state.customer.name,
+      customerAddress: state.customer.address,
+      customerPhone: state.customer.phone,
+      cart: state.cart
+    };
+
+    if (state.sheetUrl) {
+      submitStatus.textContent = 'গুগল শীটে পাঠানো হচ্ছে...';
+      submitStatus.classList.remove('hidden');
+      try {
+        await fetch(state.sheetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        submitStatus.textContent = 'শীটে পাঠানো হয়েছে (নিশ্চিত করতে শীট চেক করুন)।';
+      } catch (e) {
+        submitStatus.textContent = 'শীটে পাঠাতে সমস্যা হয়েছে, তবে ইনভয়েস স্থানীয়ভাবে সংরক্ষিত হয়েছে।';
+      }
+    }
+
+    const finishedNumber = String(state.invoiceNumber).padStart(4, '0');
+    alert('ইনভয়েস #' + finishedNumber + ' সফলভাবে সংরক্ষিত হয়েছে।');
+
+    state.invoiceNumber += 1;
+    state.cart = [];
+    state.customer = { name: '', address: '', phone: '' };
+    state.draft = { name: '', qty: '', price: '', profit: '' };
+    state.date = nowDate();
+    state.time = nowTime();
+    save();
+    fillFormsFromState();
+    renderCart();
+
+    setTimeout(() => submitStatus.classList.add('hidden'), 4000);
+  });
+
+  // ---------- reset ----------
+  el('resetBtn').addEventListener('click', () => {
+    const ok = confirm('আপনি কি নিশ্চিত যে সম্পূর্ণ ইনভয়েস রিসেট করতে চান? এই কাজটি ফিরিয়ে আনা যাবে না।');
+    if (!ok) return;
+    state.cart = [];
+    state.customer = { name: '', address: '', phone: '' };
+    state.draft = { name: '', qty: '', price: '', profit: '' };
+    state.date = nowDate();
+    state.time = nowTime();
+    save();
+    fillFormsFromState();
+    renderCart();
+  });
+
+  // ---------- settings panel ----------
+  el('settingsToggleBtn').addEventListener('click', () => {
+    el('settingsPanel').classList.toggle('hidden');
+  });
+  el('saveSheetUrlBtn').addEventListener('click', () => {
+    state.sheetUrl = sheetUrlInput.value.trim();
+    save();
+    sheetUrlStatus.textContent = 'সংরক্ষিত হয়েছে।';
+    sheetUrlStatus.classList.remove('hidden');
+    setTimeout(() => sheetUrlStatus.classList.add('hidden'), 2500);
+  });
+  el('toggleScriptBtn').addEventListener('click', () => {
+    el('scriptBlock').classList.toggle('hidden');
+  });
+  el('copyScriptBtn').addEventListener('click', () => {
+    const code = el('scriptCode').textContent;
+    navigator.clipboard.writeText(code).then(() => {
+      const btn = el('copyScriptBtn');
+      const original = btn.textContent;
+      btn.textContent = 'কপি হয়েছে!';
+      setTimeout(() => (btn.textContent = original), 1800);
+    });
+  });
+
+  // ---------- init ----------
+  fillFormsFromState();
+  renderCart();
+})();
+</script>
+
+</body>
+</html>
